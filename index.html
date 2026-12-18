@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jaguar Elite Arena</title>
+  <style>
+    :root { --scale: 1; --bg: #0b1120; --card: #162033; --accent: #f59e0b; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); font-size: calc(14px * var(--scale)); padding-bottom: 40px; }
+    header { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 2px solid var(--accent); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.15em; color: var(--accent); }
+    .wallet { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.85em; }
+    .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 8px; border-radius: 999px; }
+    nav { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: #111827; border-bottom: 1px solid #1f2937; }
+    nav button, .btn { background: #1e293b; color: var(--text); border: 1px solid #334155; padding: 7px 11px; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+    nav button.active, .btn.primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    .btn.selected { background: #16a34a; color: #fff; border-color: #22c55e; }
+    main { max-width: 980px; margin: 12px auto; padding: 0 12px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card { background: var(--card); border: 1px solid #283548; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .card h2 { font-size: 1.05em; color: #fbbf24; margin-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .stat { background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #1e293b; }
+    .stat b { display: block; color: #fbbf24; font-size: 1.1em; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; color: var(--muted); }
+    input[type="range"], select { width: 100%; padding: 6px; border-radius: 8px; background: #0f172a; color: var(--text); border: 1px solid #334155; }
+    .bar { height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; margin: 6px 0 10px; }
+    .fill { height: 100%; background: #22c55e; transition: width .2s; }
+    .fill.enemy { background: #ef4444; }
+    .log { background: #090d16; border: 1px solid #283548; border-radius: 8px; padding: 10px; min-height: 60px; max-height: 160px; overflow-y: auto; font-size: 0.9em; }
+    .muted { color: var(--muted); font-size: 0.88em; }
+    .save-tag { font-size: 0.8em; color: #4ade80; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>⚡ Jaguar Elite Arena</h1>
+  <div class="wallet" id="walletBar"></div>
+  <div class="save-tag" id="saveStatus">Auto-Save Ready</div>
+</header>
+
+<nav id="tabs">
+  <button class="active" data-page="squad">Squad & Modes</button>
+  <button data-page="armory">Guns (1000) & Blades (40)</button>
+  <button data-page="wardrobe">Wardrobe & Hair (100)</button>
+  <button data-page="animals">Animals (50) & Sacrifice</button>
+  <button data-page="maps">Maps (10) & Battle</button>
+  <button data-page="learn">Learning</button>
+  <button data-page="settings">Settings</button>
+</nav>
+
+<main>
+  <!-- 1. Squad & Modes -->
+  <section id="squad" class="page active">
+    <div class="card">
+      <h2>Squad Roster (Aravinth, Prajith, Abishek + Roster)</h2>
+      <div class="grid" id="squadList"></div>
+    </div>
+    <div class="card">
+      <h2>Match Types & Enemy Modes</h2>
+      <div class="row" id="matchTypes"></div>
+      <div class="row" id="enemyModes" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <h2>Lifestyle Modes & Combat Extras</h2>
+      <div class="row" id="lifeModes"></div>
+      <div class="row" id="combatExtras" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- 2. Guns & Blades -->
+  <section id="armory" class="page">
+    <div class="card">
+      <h2>Gun Counts (Total: 1000)</h2>
+      <div class="grid" id="gunCounts"></div>
+      <div class="row" style="margin-top:10px;">
+        <select id="gunCatFilter" style="max-width:260px;">
+          <option value="ALL">All Categories (1000)</option>
+          <option value="Sniper">Sniper (500)</option>
+          <option value="Pocket">Pocket (180)</option>
+          <option value="Pistol">Pistol (180)</option>
+          <option value="Rifle">Assault Rifle (40)</option>
+          <option value="Shotgun">Shotgun (35)</option>
+          <option value="SMG">SMG (35)</option>
+          <option value="LMG">LMG (30)</option>
+        </select>
+        <input id="gunSearch" placeholder="Search gun # or type..." style="max-width:240px; padding:7px 10px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;" />
+      </div>
+      <div class="grid" id="gunCatalog" style="margin-top:10px; max-height:240px; overflow-y:auto;"></div>
+    </div>
+    <div class="card">
+      <h2>Special Blades & Melee (40)</h2>
+      <div class="row" id="bladeList" style="max-height:180px; overflow-y:auto;"></div>
+    </div>
+  </section>
+
+  <!-- 3. Wardrobe & Body -->
+  <section id="wardrobe" class="page">
+    <div class="card">
+      <h2>Wardrobe Counts</h2>
+      <div class="grid" id="wardrobeCounts"></div>
+    </div>
+    <div class="card">
+      <h2>Hair Styles (100)</h2>
+      <div class="row" id="hairList" style="max-height:170px; overflow-y:auto;"></div>
+    </div>
+    <div class="card">
+      <h2>5 Body Sliders</h2>
+      <div class="grid" id="bodySliders"></div>
+    </div>
+  </section>
+
+  <!-- 4. Animals -->
+  <section id="animals" class="page">
+    <div class="card">
+      <h2>Animal Modes (4) & Animal Sacrifice</h2>
+      <div class="row" id="animalModes"></div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn" id="sacrificeBtn">🔥 Sacrifice Mode: OFF</button>
+        <button class="btn primary" id="doSacrificeBtn">⚡ Sacrifice Selected Animal (+35 HP / +15 DMG)</button>
+        <button class="btn" id="teammateBtn">🤖 AI Teammate: ON</button>
+      </div>
+      <div class="muted" id="sacrificeInfo" style="margin-top:6px;">Sacrificed count: 0 | Bonus DMG: 0</div>
+    </div>
+    <div class="card">
+      <h2>Animals Roster (50)</h2>
+      <div class="grid" id="animalList" style="max-height:240px; overflow-y:auto;"></div>
+    </div>
+  </section>
+
+  <!-- 5. Maps & Battle -->
+  <section id="maps" class="page">
+    <div class="card">
+      <h2>World / Map Modes (10)</h2>
+      <div class="row" id="mapList"></div>
+    </div>
+    <div class="card">
+      <h2>Arena Battle</h2>
+      <div class="muted" id="loadoutSummary"></div>
+      <div style="margin-top:8px;">Player HP: <span id="pHp">100</span></div>
+      <div class="bar"><div class="fill" id="pBar" style="width:100%"></div></div>
+      <div>Enemy HP: <span id="eHp">100</span></div>
+      <div class="bar"><div class="fill enemy" id="eBar" style="width:100%"></div></div>
+      <div class="row">
+        <button class="btn primary" id="fireBtn">🔥 Attack</button>
+        <button class="btn" id="resetBtn">🔄 Reset Match</button>
+      </div>
+      <div class="log" id="battleLog" style="margin-top:10px;">Ready for match!</div>
+    </div>
+  </section>
+
+  <!-- 6. Learning -->
+  <section id="learn" class="page">
+    <div class="card">
+      <h2>Learning Page</h2>
+      <ul id="learnTopics" style="padding-left:18px; line-height:1.8;"></ul>
+    </div>
+  </section>
+
+  <!-- 7. Settings -->
+  <section id="settings" class="page">
+    <div class="card">
+      <h2>Settings Features</h2>
+      <div class="row">
+        <select id="langSel" style="max-width:180px;">
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="en">English</option>
+        </select>
+        <button class="btn" id="voiceBtn">🔊 Voice Switch: ON</button>
+        <button class="btn" id="resizeBtn">🔍 Resize UI</button>
+        <button class="btn" id="backBtn">↩️ Back to Squad</button>
+        <button class="btn" id="resetSaveBtn">🗑️ Reset Auto-Save</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const BASE_BLADES = [
+  "Small Knife", "Starter Sword", "Pocket Blade", "Karambit", "Twin Katana",
+  "Shadow Fang", "Crimson Tachi", "Soul Scythe", "Dragon Claw", "Royal Rubi",
+  "Returning / Boomerang Blade"
+];
+
+const DATA = {
+  squad: ["Aravinth (Lead)", "Prajith (Striker)", "Abishek (Tactician)", "Jaguar Elite", "Shadow Recon", "Cyber Striker"],
+  matchTypes: ["BR Ranked", "CSR Clash", "Room Match", "Craft Land"],
+  enemyModes: ["Normal", "Zombie", "Monster", "AI"],
+  lifeModes: ["Original Lifestyle", "Anime Lifestyle", "Cartoon Lifestyle"],
+  combatExtras: ["Blade", "Sword", "Boomerang", "Fruit", "Animals", "Vehicles", "Heli", "Suits", "Sliders"],
+  gunCounts: { Sniper: 500, Pocket: 180, Pistol: 180, Rifle: 40, Shotgun: 35, SMG: 35, LMG: 30 },
+  blades: [
+    ...BASE_BLADES,
+    ...Array.from({ length: 40 - BASE_BLADES.length }, (_, i) => `Special Blade #${i + BASE_BLADES.length + 1}`)
+  ],
+  wardrobeCounts: { Dress: 600, Shirts: 300, Pants: 300, Socks: 100, Gloves: 150, Shoes: 50, "Matched Sets": 100, "Trouser Match": 1 },
+  hairs: Array.from({ length: 100 }, (_, i) => `Hair #${i + 1}`),
+  sliders: ["Height", "Weight", "Arms", "Forearms", "6-Pack"],
+  animalModes: ["Normal", "Cartoon", "Pet", "Wild"],
+  animals: Array.from({ length: 50 }, (_, i) => `Animal #${i + 1}`),
+  maps: ["Forest Mode", "City Mode", "Naruto Leaf", "Jujutsu Kaisen", "Desert Base", "Snow Outpost", "Volcano Arena", "Cyber Neon", "Sky Citadel", "Shadow Swamp"],
+  topics: ["Jordan", "Joystick", "Gyro", "Forest", "City", "Naruto", "Jujutsu", "Desert", "Snow", "Volcano", "Cyber", "Sky", "Swamp", "Guns", "Sniper", "Pocket", "Pistol", "Other"]
+};
+
+const guns = [];
+Object.entries(DATA.gunCounts).forEach(([cat, count]) => {
+  const baseDmg = cat === "Sniper" ? 36 : cat === "LMG" ? 30 : cat === "Shotgun" ? 28 : cat === "Rifle" ? 25 : cat === "SMG" ? 22 : 18;
+  for (let i = 1; i <= count; i++) guns.push({ id: `${cat}-${i}`, cat, name: `${cat} MK-${i}`, dmg: baseDmg });
+});
+
+const defaultState = {
+  lang: "ta", voice: true, scale: 1, sacrifice: false, sacrificedCount: 0, sacrificeBonus: 0, aiTeammate: true,
+  member: DATA.squad[0], matchType: DATA.matchTypes[0], enemyMode: DATA.enemyModes[3],
+  lifeMode: DATA.lifeModes[0], extra: DATA.combatExtras[0], gun: guns[0].name,
+  blade: DATA.blades[0], hair: DATA.hairs[0], map: DATA.maps[0], animalMode: DATA.animalModes[0],
+  animal: DATA.animals[0], body: { Height: 55, Weight: 50, Arms: 55, Forearms: 50, "6-Pack": 60 },
+  wallet: { Cash: 
