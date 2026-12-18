@@ -2,363 +2,455 @@
 <html lang="ta">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jaguar Elite Arena</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini Battle Shooter</title>
   <style>
-    :root { --scale: 1; --bg: #0b1120; --card: #162033; --accent: #f59e0b; --text: #f8fafc; --muted: #94a3b8; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); font-size: calc(14px * var(--scale)); padding-bottom: 40px; }
-    header { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 2px solid var(--accent); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
-    header h1 { font-size: 1.15em; color: var(--accent); }
-    .wallet { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.85em; }
-    .pill { background: #1e293b; border: 1px solid #334155; padding: 4px 8px; border-radius: 999px; }
-    nav { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: #111827; border-bottom: 1px solid #1f2937; }
-    nav button, .btn { background: #1e293b; color: var(--text); border: 1px solid #334155; padding: 7px 11px; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap; }
-    nav button.active, .btn.primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
-    .btn.selected { background: #16a34a; color: #fff; border-color: #22c55e; }
-    main { max-width: 980px; margin: 12px auto; padding: 0 12px; }
-    .page { display: none; }
-    .page.active { display: block; }
-    .card { background: var(--card); border: 1px solid #283548; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    .card h2 { font-size: 1.05em; color: #fbbf24; margin-bottom: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .stat { background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #1e293b; }
-    .stat b { display: block; color: #fbbf24; font-size: 1.1em; }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; color: var(--muted); }
-    input[type="range"], select { width: 100%; padding: 6px; border-radius: 8px; background: #0f172a; color: var(--text); border: 1px solid #334155; }
-    .bar { height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; margin: 6px 0 10px; }
-    .fill { height: 100%; background: #22c55e; transition: width .2s; }
-    .fill.enemy { background: #ef4444; }
-    .log { background: #090d16; border: 1px solid #283548; border-radius: 8px; padding: 10px; min-height: 60px; max-height: 160px; overflow-y: auto; font-size: 0.9em; }
-    .muted { color: var(--muted); font-size: 0.88em; }
-    .save-tag { font-size: 0.8em; color: #4ade80; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: #111827;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    #hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: #1f2937;
+      font-size: 14px;
+      font-weight: bold;
+      border-bottom: 2px solid #374151;
+    }
+    #hpBarWrap {
+      width: 110px;
+      height: 12px;
+      background: #374151;
+      border-radius: 6px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+    #hpBar {
+      width: 100%;
+      height: 100%;
+      background: #22c55e;
+      transition: width 0.1s;
+    }
+    #gameArea {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      background: #0f172a;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 10;
+    }
+    #overlay h1 { font-size: 28px; margin-bottom: 10px; color: #facc15; }
+    #overlay p { font-size: 15px; margin-bottom: 18px; color: #e5e7eb; }
+    #startBtn {
+      padding: 12px 28px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #22c55e;
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #controls {
+      position: absolute;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 20px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 20px;
+      font-weight: bold;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ctrl-btn:active { background: rgba(250, 204, 21, 0.55); }
+    #fireBtn {
+      pointer-events: auto;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.85);
+      border: 3px solid #fecaca;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.6);
+    }
+    #fireBtn:active { transform: scale(0.92); background: #dc2626; }
   </style>
 </head>
 <body>
-<header>
-  <h1>⚡ Jaguar Elite Arena</h1>
-  <div class="wallet" id="walletBar"></div>
-  <div class="save-tag" id="saveStatus">Auto-Save Ready</div>
-</header>
 
-<nav id="tabs">
-  <button class="active" data-page="squad">Squad & Modes</button>
-  <button data-page="armory">Guns (1000) & Blades (40)</button>
-  <button data-page="wardrobe">Wardrobe & Hair (100)</button>
-  <button data-page="animals">Animals (50) & Sacrifice</button>
-  <button data-page="maps">Maps (10) & Battle</button>
-  <button data-page="learn">Learning</button>
-  <button data-page="settings">Settings</button>
-</nav>
+  <div id="hud">
+    <div>HP <span id="hpBarWrap"><span id="hpBar"></span></span></div>
+    <div>Kills: <span id="score">0</span></div>
+    <div>Wave: <span id="wave">1</span></div>
+  </div>
 
-<main>
-  <!-- 1. Squad & Modes -->
-  <section id="squad" class="page active">
-    <div class="card">
-      <h2>Squad Roster (Aravinth, Prajith, Abishek + Roster)</h2>
-      <div class="grid" id="squadList"></div>
-    </div>
-    <div class="card">
-      <h2>Match Types & Enemy Modes</h2>
-      <div class="row" id="matchTypes"></div>
-      <div class="row" id="enemyModes" style="margin-top:8px;"></div>
-    </div>
-    <div class="card">
-      <h2>Lifestyle Modes & Combat Extras</h2>
-      <div class="row" id="lifeModes"></div>
-      <div class="row" id="combatExtras" style="margin-top:8px;"></div>
-    </div>
-  </section>
+  <div id="gameArea">
+    <canvas id="gameCanvas"></canvas>
 
-  <!-- 2. Guns & Blades -->
-  <section id="armory" class="page">
-    <div class="card">
-      <h2>Gun Counts (Total: 1000)</h2>
-      <div class="grid" id="gunCounts"></div>
-      <div class="row" style="margin-top:10px;">
-        <select id="gunCatFilter" style="max-width:260px;">
-          <option value="ALL">All Categories (1000)</option>
-          <option value="Sniper">Sniper (500)</option>
-          <option value="Pocket">Pocket (180)</option>
-          <option value="Pistol">Pistol (180)</option>
-          <option value="Rifle">Assault Rifle (40)</option>
-          <option value="Shotgun">Shotgun (35)</option>
-          <option value="SMG">SMG (35)</option>
-          <option value="LMG">LMG (30)</option>
-        </select>
-        <input id="gunSearch" placeholder="Search gun # or type..." style="max-width:240px; padding:7px 10px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;" />
+    <div id="overlay">
+      <h1 id="ovTitle">Mini Battle Shooter</h1>
+      <p id="ovSub">அம்பு பட்டன்களால் நகருங்க • FIRE பட்டனால் சுடுங்க!</p>
+      <button id="startBtn">PLAY</button>
+    </div>
+
+    <div id="controls">
+      <div class="dpad">
+        <div></div>
+        <button class="ctrl-btn" data-dir="up">▲</button>
+        <div></div>
+        <button class="ctrl-btn" data-dir="left">◄</button>
+        <div></div>
+        <button class="ctrl-btn" data-dir="right">►</button>
+        <div></div>
+        <button class="ctrl-btn" data-dir="down">▼</button>
+        <div></div>
       </div>
-      <div class="grid" id="gunCatalog" style="margin-top:10px; max-height:240px; overflow-y:auto;"></div>
+
+      <button id="fireBtn">FIRE</button>
     </div>
-    <div class="card">
-      <h2>Special Blades & Melee (40)</h2>
-      <div class="row" id="bladeList" style="max-height:180px; overflow-y:auto;"></div>
-    </div>
-  </section>
+  </div>
 
-  <!-- 3. Wardrobe & Body -->
-  <section id="wardrobe" class="page">
-    <div class="card">
-      <h2>Wardrobe Counts</h2>
-      <div class="grid" id="wardrobeCounts"></div>
-    </div>
-    <div class="card">
-      <h2>Hair Styles (100)</h2>
-      <div class="row" id="hairList" style="max-height:170px; overflow-y:auto;"></div>
-    </div>
-    <div class="card">
-      <h2>5 Body Sliders</h2>
-      <div class="grid" id="bodySliders"></div>
-    </div>
-  </section>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const hpBar = document.getElementById('hpBar');
+    const scoreEl = document.getElementById('score');
+    const waveEl = document.getElementById('wave');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ovTitle');
+    const ovSub = document.getElementById('ovSub');
+    const startBtn = document.getElementById('startBtn');
+    const fireBtn = document.getElementById('fireBtn');
 
-  <!-- 4. Animals -->
-  <section id="animals" class="page">
-    <div class="card">
-      <h2>Animal Modes (4) & Animal Sacrifice</h2>
-      <div class="row" id="animalModes"></div>
-      <div class="row" style="margin-top:8px;">
-        <button class="btn" id="sacrificeBtn">🔥 Sacrifice Mode: OFF</button>
-        <button class="btn primary" id="doSacrificeBtn">⚡ Sacrifice Selected Animal (+35 HP / +15 DMG)</button>
-        <button class="btn" id="teammateBtn">🤖 AI Teammate: ON</button>
-      </div>
-      <div class="muted" id="sacrificeInfo" style="margin-top:6px;">Sacrificed count: 0 | Bonus DMG: 0</div>
-    </div>
-    <div class="card">
-      <h2>Animals Roster (50)</h2>
-      <div class="grid" id="animalList" style="max-height:240px; overflow-y:auto;"></div>
-    </div>
-  </section>
+    function resize() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
 
-  <!-- 5. Maps & Battle -->
-  <section id="maps" class="page">
-    <div class="card">
-      <h2>World / Map Modes (10)</h2>
-      <div class="row" id="mapList"></div>
-    </div>
-    <div class="card">
-      <h2>Arena Battle</h2>
-      <div class="muted" id="loadoutSummary"></div>
-      <div style="margin-top:8px;">Player HP: <span id="pHp">100</span></div>
-      <div class="bar"><div class="fill" id="pBar" style="width:100%"></div></div>
-      <div>Enemy HP: <span id="eHp">100</span></div>
-      <div class="bar"><div class="fill enemy" id="eBar" style="width:100%"></div></div>
-      <div class="row">
-        <button class="btn primary" id="fireBtn">🔥 Attack</button>
-        <button class="btn" id="resetBtn">🔄 Reset Match</button>
-      </div>
-      <div class="log" id="battleLog" style="margin-top:10px;">Ready for match!</div>
-    </div>
-  </section>
+    let running = false;
+    let score = 0;
+    let wave = 1;
+    let player, bullets, enemies, enemyBullets, spawnTimer, keys = {}, touchDirs = {};
+    let autoAimAngle = -Math.PI / 2;
 
-  <!-- 6. Learning -->
-  <section id="learn" class="page">
-    <div class="card">
-      <h2>Learning Page</h2>
-      <ul id="learnTopics" style="padding-left:18px; line-height:1.8;"></ul>
-    </div>
-  </section>
+    function resetGame() {
+      score = 0;
+      wave = 1;
+      player = {
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        r: 16,
+        speed: 4,
+        hp: 100,
+        maxHp: 100,
+        angle: -Math.PI / 2,
+        cooldown: 0
+      };
+      bullets = [];
+      enemies = [];
+      enemyBullets = [];
+      spawnTimer = 0;
+      updateHUD();
+    }
 
-  <!-- 7. Settings -->
-  <section id="settings" class="page">
-    <div class="card">
-      <h2>Settings Features</h2>
-      <div class="row">
-        <select id="langSel" style="max-width:180px;">
-          <option value="ta">தமிழ் (Tamil)</option>
-          <option value="en">English</option>
-        </select>
-        <button class="btn" id="voiceBtn">🔊 Voice Switch: ON</button>
-        <button class="btn" id="resizeBtn">🔍 Resize UI</button>
-        <button class="btn" id="backBtn">↩️ Back to Squad</button>
-        <button class="btn" id="resetSaveBtn">🗑️ Reset Auto-Save</button>
-      </div>
-    </div>
-  </section>
-</main>
+    function updateHUD() {
+      hpBar.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+      hpBar.style.background = player.hp > 40 ? '#22c55e' : '#ef4444';
+      scoreEl.textContent = score;
+      waveEl.textContent = wave;
+    }
 
-<script>
-const BASE_BLADES = [
-  "Small Knife", "Starter Sword", "Pocket Blade", "Karambit", "Twin Katana",
-  "Shadow Fang", "Crimson Tachi", "Soul Scythe", "Dragon Claw", "Royal Rubi",
-  "Returning / Boomerang Blade"
-];
+    function spawnEnemy() {
+      const side = Math.floor(Math.random() * 4);
+      let x, y;
+      if (side === 0) { x = Math.random() * canvas.width; y = -20; }
+      else if (side === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
+      else if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
+      else { x = -20; y = Math.random() * canvas.height; }
 
-const DATA = {
-  squad: ["Aravinth (Lead)", "Prajith (Striker)", "Abishek (Tactician)", "Jaguar Elite", "Shadow Recon", "Cyber Striker"],
-  matchTypes: ["BR Ranked", "CSR Clash", "Room Match", "Craft Land"],
-  enemyModes: ["Normal", "Zombie", "Monster", "AI"],
-  lifeModes: ["Original Lifestyle", "Anime Lifestyle", "Cartoon Lifestyle"],
-  combatExtras: ["Blade", "Sword", "Boomerang", "Fruit", "Animals", "Vehicles", "Heli", "Suits", "Sliders"],
-  gunCounts: { Sniper: 500, Pocket: 180, Pistol: 180, Rifle: 40, Shotgun: 35, SMG: 35, LMG: 30 },
-  blades: [
-    ...BASE_BLADES,
-    ...Array.from({ length: 40 - BASE_BLADES.length }, (_, i) => `Special Blade #${i + BASE_BLADES.length + 1}`)
-  ],
-  wardrobeCounts: { Dress: 600, Shirts: 300, Pants: 300, Socks: 100, Gloves: 150, Shoes: 50, "Matched Sets": 100, "Trouser Match": 1 },
-  hairs: Array.from({ length: 100 }, (_, i) => `Hair #${i + 1}`),
-  sliders: ["Height", "Weight", "Arms", "Forearms", "6-Pack"],
-  animalModes: ["Normal", "Cartoon", "Pet", "Wild"],
-  animals: Array.from({ length: 50 }, (_, i) => `Animal #${i + 1}`),
-  maps: ["Forest Mode", "City Mode", "Naruto Leaf", "Jujutsu Kaisen", "Desert Base", "Snow Outpost", "Volcano Arena", "Cyber Neon", "Sky Citadel", "Shadow Swamp"],
-  topics: ["Jordan", "Joystick", "Gyro", "Forest", "City", "Naruto", "Jujutsu", "Desert", "Snow", "Volcano", "Cyber", "Sky", "Swamp", "Guns", "Sniper", "Pocket", "Pistol", "Other"]
-};
+      enemies.push({
+        x, y,
+        r: 15,
+        speed: 1.2 + Math.min(wave * 0.15, 1.8),
+        hp: 2 + Math.floor(wave / 3),
+        shootTimer: 90 + Math.random() * 80
+      });
+    }
 
-const guns = [];
-Object.entries(DATA.gunCounts).forEach(([cat, count]) => {
-  const baseDmg = cat === "Sniper" ? 36 : cat === "LMG" ? 30 : cat === "Shotgun" ? 28 : cat === "Rifle" ? 25 : cat === "SMG" ? 22 : 18;
-  for (let i = 1; i <= count; i++) guns.push({ id: `${cat}-${i}`, cat, name: `${cat} MK-${i}`, dmg: baseDmg });
-});
+    function shootPlayerBullet() {
+      if (!running || player.cooldown > 0) return;
+      // Find nearest enemy for easy mobile auto-aim
+      let angle = player.angle;
+      if (enemies.length > 0) {
+        let nearest = enemies[0];
+        let minDist = Infinity;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if (d < minDist) { minDist = d; nearest = e; }
+        }
+        angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+        player.angle = angle;
+      }
+      bullets.push({
+        x: player.x + Math.cos(angle) * 20,
+        y: player.y + Math.sin(angle) * 20,
+        vx: Math.cos(angle) * 9,
+        vy: Math.sin(angle) * 9,
+        r: 5
+      });
+      player.cooldown = 10;
+    }
 
-const defaultState = {
-  lang: "ta", voice: true, scale: 1, sacrifice: false, sacrificedCount: 0, sacrificeBonus: 0, aiTeammate: true,
-  member: DATA.squad[0], matchType: DATA.matchTypes[0], enemyMode: DATA.enemyModes[3],
-  lifeMode: DATA.lifeModes[0], extra: DATA.combatExtras[0], gun: guns[0].name,
-  blade: DATA.blades[0], hair: DATA.hairs[0], map: DATA.maps[0], animalMode: DATA.animalModes[0],
-  animal: DATA.animals[0], body: { Height: 55, Weight: 50, Arms: 55, Forearms: 50, "6-Pack": 60 },
-  wallet: { Cash: 5000, Diamond: 120, Gold: 850, Iron: 340 },
-  pHp: 100, eHp: 100
-};
+    // Touch controls
+    document.querySelectorAll('[data-dir]').forEach(btn => {
+      const dir = btn.dataset.dir;
+      const start = (e) => { e.preventDefault(); touchDirs[dir] = true; };
+      const end = (e) => { e.preventDefault(); touchDirs[dir] = false; };
+      btn.addEventListener('touchstart', start);
+      btn.addEventListener('touchend', end);
+      btn.addEventListener('touchcancel', end);
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    });
 
-let state = JSON.parse(localStorage.getItem("jea_save_v2") || "null") || structuredClone(defaultState);
+    let firing = false;
+    fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); firing = true; shootPlayerBullet(); });
+    fireBtn.addEventListener('touchend', (e) => { e.preventDefault(); firing = false; });
+    fireBtn.addEventListener('mousedown', () => { firing = true; shootPlayerBullet(); });
+    fireBtn.addEventListener('mouseup', () => { firing = false; });
+    fireBtn.addEventListener('mouseleave', () => { firing = false; });
 
-function save() {
-  localStorage.setItem("jea_save_v2", JSON.stringify(state));
-  document.documentElement.style.setProperty("--scale", state.scale);
-  document.getElementById("saveStatus").textContent = "Auto-Saved ✓";
-}
+    // Keyboard support
+    window.addEventListener('keydown', e => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key === ' ') firing = true;
+    });
+    window.addEventListener('keyup', e => {
+      keys[e.key.toLowerCase()] = false;
+      if (e.key === ' ') firing = false;
+    });
 
-function speak(msg) {
-  if (!state.voice || !("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(msg);
-  u.lang = state.lang === "ta" ? "ta-IN" : "en-US";
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
+    function gameOver() {
+      running = false;
+      ovTitle.textContent = 'GAME OVER';
+      ovSub.textContent = `மொத்த Kills: ${score} | Wave: ${wave}`;
+      startBtn.textContent = 'RETRY';
+      overlay.style.display = 'flex';
+    }
 
-function renderChips(elId, items, key) {
-  const el = document.getElementById(elId);
-  el.innerHTML = "";
-  items.forEach(item => {
-    const b = document.createElement("button");
-    b.className = "btn" + (state[key] === item ? " selected" : "");
-    b.textContent = item;
-    b.onclick = () => { state[key] = item; save(); renderAll(); };
-    el.appendChild(b);
-  });
-}
+    function update() {
+      if (!running) return;
 
-function renderGuns() {
-  const cat = document.getElementById("gunCatFilter").value;
-  const q = document.getElementById("gunSearch").value.trim().toLowerCase();
-  const list = guns.filter(g => (cat === "ALL" || g.cat === cat) && (g.name.toLowerCase().includes(q) || g.cat.toLowerCase().includes(q))).slice(0, 80);
-  const el = document.getElementById("gunCatalog");
-  el.innerHTML = "";
-  list.forEach(g => {
-    const b = document.createElement("button");
-    b.className = "btn" + (state.gun === g.name ? " selected" : "");
-    b.textContent = `${g.name} (${g.dmg})`;
-    b.onclick = () => { state.gun = g.name; save(); renderAll(); };
-    el.appendChild(b);
-  });
-}
+      let dx = 0, dy = 0;
+      if (touchDirs.up || keys['w'] || keys['arrowup']) dy -= 1;
+      if (touchDirs.down || keys['s'] || keys['arrowdown']) dy += 1;
+      if (touchDirs.left || keys['a'] || keys['arrowleft']) dx -= 1;
+      if (touchDirs.right || keys['d'] || keys['arrowright']) dx += 1;
 
-function renderAll() {
-  document.getElementById("walletBar").innerHTML = Object.entries(state.wallet)
-    .map(([k, v]) => `<span class="pill">${k}: ${v}</span>`).join("");
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        dx /= len; dy /= len;
+        player.x += dx * player.speed;
+        player.y += dy * player.speed;
+        player.angle = Math.atan2(dy, dx);
+      }
 
-  renderChips("squadList", DATA.squad, "member");
-  renderChips("matchTypes", DATA.matchTypes, "matchType");
-  renderChips("enemyModes", DATA.enemyModes, "enemyMode");
-  renderChips("lifeModes", DATA.lifeModes, "lifeMode");
-  renderChips("combatExtras", DATA.combatExtras, "extra");
-  renderChips("bladeList", DATA.blades, "blade");
-  renderChips("hairList", DATA.hairs, "hair");
-  renderChips("animalModes", DATA.animalModes, "animalMode");
-  renderChips("animalList", DATA.animals, "animal");
-  renderChips("mapList", DATA.maps, "map");
+      player.x = Math.max(player.r, Math.min(canvas.width - player.r, player.x));
+      player.y = Math.max(player.r, Math.min(canvas.height - player.r, player.y));
 
-  document.getElementById("gunCounts").innerHTML = Object.entries(DATA.gunCounts)
-    .map(([k, v]) => `<div class="stat"><b>${v}</b>${k}</div>`).join("");
-  document.getElementById("wardrobeCounts").innerHTML = Object.entries(DATA.wardrobeCounts)
-    .map(([k, v]) => `<div class="stat"><b>${v}</b>${k}</div>`).join("");
+      if (player.cooldown > 0) player.cooldown--;
+      if (firing) shootPlayerBullet();
 
-  document.getElementById("bodySliders").innerHTML = DATA.sliders.map(s => `
-    <label>${s}: <span id="val_${s}">${state.body[s]}</span>
-      <input type="range" min="0" max="100" value="${state.body[s]}" oninput="state.body['${s}']=+this.value;document.getElementById('val_${s}').textContent=this.value;save();" />
-    </label>`).join("");
+      // Spawn enemies
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnEnemy();
+        spawnTimer = Math.max(35, 110 - wave * 6);
+      }
 
-  document.getElementById("learnTopics").innerHTML = DATA.topics.map(t => `<li><b>${t}</b> — Arena guide & control module</li>`).join("");
-  document.getElementById("sacrificeBtn").textContent = `🔥 Sacrifice Mode: ${state.sacrifice ? "ON" : "OFF"}`;
-  document.getElementById("sacrificeInfo").textContent = `Sacrificed count: ${state.sacrificedCount} | Bonus DMG: ${state.sacrificeBonus}`;
-  document.getElementById("teammateBtn").textContent = `🤖 AI Teammate: ${state.aiTeammate ? "ON" : "OFF"}`;
-  document.getElementById("voiceBtn").textContent = `🔊 Voice Switch: ${state.voice ? "ON" : "OFF"}`;
-  document.getElementById("langSel").value = state.lang;
+      // Update player bullets
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx; b.y += b.vy;
+        if (b.x < -10 || b.x > canvas.width + 10 || b.y < -10 || b.y > canvas.height + 10) {
+          bullets.splice(i, 1);
+          continue;
+        }
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const e = enemies[j];
+          if (Math.hypot(b.x - e.x, b.y - e.y) < b.r + e.r) {
+            e.hp--;
+            bullets.splice(i, 1);
+            if (e.hp <= 0) {
+              enemies.splice(j, 1);
+              score++;
+              wave = 1 + Math.floor(score / 6);
+              updateHUD();
+            }
+            break;
+          }
+        }
+      }
 
-  document.getElementById("pHp").textContent = state.pHp;
-  document.getElementById("eHp").textContent = state.eHp;
-  document.getElementById("pBar").style.width = Math.min(100, state.pHp) + "%";
-  document.getElementById("eBar").style.width = Math.min(100, state.eHp) + "%";
-  document.getElementById("loadoutSummary").textContent =
-    `${state.member} | Hair: ${state.hair} | ${state.matchType} | Enemy: ${state.enemyMode} | Map: ${state.map} | Gun: ${state.gun} | Blade: ${state.blade} | Pet: ${state.animal} | Sacrifice Bonus: +${state.sacrificeBonus}`;
-  renderGuns();
-}
+      // Update enemies
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const ang = Math.atan2(player.y - e.y, player.x - e.x);
+        e.x += Math.cos(ang) * e.speed;
+        e.y += Math.sin(ang) * e.speed;
 
-document.querySelectorAll("#tabs button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#tabs button").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(btn.dataset.page).classList.add("active");
-  };
-});
+        if (Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r) {
+          player.hp -= 12;
+          enemies.splice(i, 1);
+          updateHUD();
+          if (player.hp <= 0) { gameOver(); return; }
+          continue;
+        }
 
-document.getElementById("gunCatFilter").onchange = renderGuns;
-document.getElementById("gunSearch").oninput = renderGuns;
-document.getElementById("sacrificeBtn").onclick = () => { state.sacrifice = !state.sacrifice; save(); renderAll(); };
-document.getElementById("doSacrificeBtn").onclick = () => {
-  state.sacrifice = true;
-  state.sacrificedCount += 1;
-  state.sacrificeBonus += 15;
-  state.pHp = Math.min(150, state.pHp + 35);
-  save(); renderAll();
-  speak("Animal sacrifice activated");
-};
-document.getElementById("teammateBtn").onclick = () => { state.aiTeammate = !state.aiTeammate; save(); renderAll(); };
-document.getElementById("voiceBtn").onclick = () => { state.voice = !state.voice; save(); renderAll(); };
-document.getElementById("resizeBtn").onclick = () => { state.scale = state.scale === 1 ? 1.15 : state.scale === 1.15 ? 0.92 : 1; save(); };
-document.getElementById("backBtn").onclick = () => document.querySelector('#tabs button[data-page="squad"]').click();
-document.getElementById("langSel").onchange = e => { state.lang = e.target.value; save(); speak(state.lang === "ta" ? "தமிழ் தேர்ந்தெடுக்கப்பட்டது" : "English selected"); };
-document.getElementById("resetSaveBtn").onclick = () => { localStorage.removeItem("jea_save_v2"); state = structuredClone(defaultState); save(); renderAll(); };
+        e.shootTimer--;
+        if (e.shootTimer <= 0) {
+          enemyBullets.push({
+            x: e.x, y: e.y,
+            vx: Math.cos(ang) * 4,
+            vy: Math.sin(ang) * 4,
+            r: 5
+          });
+          e.shootTimer = Math.max(80, 150 - wave * 5);
+        }
+      }
 
-document.getElementById("fireBtn").onclick = () => {
-  const log = document.getElementById("battleLog");
-  if (state.pHp <= 0 || state.eHp <= 0) return;
-  const g = guns.find(x => x.name === state.gun) || { dmg: 20 };
-  const teamBonus = state.aiTeammate ? 10 : 0;
-  const dmg = g.dmg + teamBonus + state.sacrificeBonus + Math.floor(Math.random() * 12);
-  const eDmg = Math.floor(Math.random() * 18) + 6;
-  state.eHp = Math.max(0, state.eHp - dmg);
-  if (state.eHp > 0) state.pHp = Math.max(0, state.pHp - eDmg);
-  if (state.eHp === 0) {
-    state.wallet.Cash += 250; state.wallet.Gold += 35; state.wallet.Diamond += 5;
-    log.innerHTML += `<div>🏆 Victory! +250 Cash, +35 Gold, +5 Diamond</div>`;
-    speak("Victory");
-  } else {
-    log.innerHTML += `<div>${state.member} hit ${state.enemyMode} for ${dmg} | Enemy hit: ${eDmg}</div>`;
-  }
-  save(); renderAll();
-};
+      // Update enemy bullets
+      for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const b = enemyBullets[i];
+        b.x += b.vx; b.y += b.vy;
+        if (b.x < -10 || b.x > canvas.width + 10 || b.y < -10 || b.y > canvas.height + 10) {
+          enemyBullets.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + player.r) {
+          player.hp -= 8;
+          enemyBullets.splice(i, 1);
+          updateHUD();
+          if (player.hp <= 0) { gameOver(); return; }
+        }
+      }
+    }
 
-document.getElementById("resetBtn").onclick = () => {
-  state.pHp = 100; state.eHp = 100;
-  document.getElementById("battleLog").textContent = "Match restarted!";
-  save(); renderAll();
-};
+    function draw() {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-document.documentElement.style.setProperty("--scale", state.scale);
-renderAll();
-</script>
+      // Grid floor
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      if (!player) return;
+
+      // Player
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(8, -4, 16, 8); // Gun
+      ctx.restore();
+
+      // Player bullets
+      ctx.fillStyle = '#fde047';
+      for (const b of bullets) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Enemies
+      for (const e of enemies) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Enemy bullets
+      ctx.fillStyle = '#fb7185';
+      for (const b of enemyBullets) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    startBtn.addEventListener('click', () => {
+      resetGame();
+      overlay.style.display = 'none';
+      running = true;
+    });
+
+    loop();
+  </script>
 </body>
 </html>
